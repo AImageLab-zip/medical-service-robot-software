@@ -29,5 +29,5 @@ jobs:
             context: .                                                                                                                                                                                        
             push: true                                                                                                                                                                                          
             tags: |                                                                                                                                                                                             
-              ghcr.io/aimagelab-zip/medical-robot:latest                                                                                                                                                        
-              ghcr.io/aimagelab-zip/medical-robot:${{ github.sha }}
+              ghcr.io/aimagelab-zip/medical-robot-software:latest                                                                                                                                                        
+              ghcr.io/aimagelab-zip/medical-robot-software:${{ github.sha }}
