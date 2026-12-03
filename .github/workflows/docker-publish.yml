@@ -1,25 +1,26 @@
-name: Build and Push Docker Image                                                                                                                                                                             
+  name: Build and Push Docker Image                                                                                                                                                                             
                                                                                                                                                                                                                 
-on:                                                                                                                                                                                                           
+  on:                                                                                                                                                                                                           
     push:                                                                                                                                                                                                       
-      branches:                                                                                                                                                                                                 
-        - main                                                                                                                                                                                                  
-                                                                                                                                                                                                                
-jobs:                                                                                                                                                                                                         
-    build-and-push:                                                                                                                                                                                             
+      branches:                                                                                                                                                                                               
+        - main
+    workflow_dispatch:
+
+  jobs:                                                                                                                                                                                                         
+    build-and-push:
       runs-on: ubuntu-latest                                                                                                                                                                                    
+                                                                                                                                                                                                              
+      permissions:
+        packages: write
                                                                                                                                                                                                                 
-      permissions:                                                                                                                                                                                              
-        packages: write                                                                                                                                                                                         
-                                                                                                                                                                                                                
-      steps:                                                                                                                                                                                                    
+      steps:
         - name: Checkout                                                                                                                                                                                        
-          uses: actions/checkout@v4                                                                                                                                                                             
+          uses: actions/checkout@v4                                                                                                                                                                           
                                                                                                                                                                                                                 
-        - name: Log in to GitHub Container Registry                                                                                                                                                             
+        - name: Log in to GitHub Container Registry
           uses: docker/login-action@v3                                                                                                                                                                          
           with:                                                                                                                                                                                                 
-            registry: ghcr.io                                                                                                                                                                                 
+            registry: ghcr.io                                                                                                                                                                                   
             username: ${{ github.actor }}                                                                                                                                                                       
             password: ${{ secrets.GITHUB_TOKEN }}                                                                                                                                                               
                                                                                                                                                                                                                 
@@ -29,5 +30,5 @@ jobs:
             context: .                                                                                                                                                                                        
             push: true                                                                                                                                                                                          
             tags: |                                                                                                                                                                                             
-              ghcr.io/aimagelab-zip/medical-robot-software:latest                                                                                                                                                        
-              ghcr.io/aimagelab-zip/medical-robot-software:${{ github.sha }}
+              ghcr.io/aimagelab-zip/medical-service-robot-software:latest                                                                                                                                       
+              ghcr.io/aimagelab-zip/medical-service-robot-software:${{ github.sha }} 
