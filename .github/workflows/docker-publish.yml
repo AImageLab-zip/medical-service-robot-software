@@ -1,34 +1,34 @@
-  name: Build and Push Docker Image                                                                                                                                                                             
-                                                                                                                                                                                                                
-  on:                                                                                                                                                                                                           
-    push:                                                                                                                                                                                                       
-      branches:                                                                                                                                                                                               
-        - main
-    workflow_dispatch:
-
-  jobs:                                                                                                                                                                                                         
-    build-and-push:
-      runs-on: ubuntu-latest                                                                                                                                                                                    
+name: Build and Push Docker Image                                                                                                                                                                             
                                                                                                                                                                                                               
-      permissions:
-        packages: write
-                                                                                                                                                                                                                
-      steps:
-        - name: Checkout                                                                                                                                                                                        
-          uses: actions/checkout@v4                                                                                                                                                                           
-                                                                                                                                                                                                                
-        - name: Log in to GitHub Container Registry
-          uses: docker/login-action@v3                                                                                                                                                                          
-          with:                                                                                                                                                                                                 
-            registry: ghcr.io                                                                                                                                                                                   
-            username: ${{ github.actor }}                                                                                                                                                                       
-            password: ${{ secrets.GITHUB_TOKEN }}                                                                                                                                                               
-                                                                                                                                                                                                                
-        - name: Build and push                                                                                                                                                                                  
-          uses: docker/build-push-action@v5                                                                                                                                                                     
-          with:                                                                                                                                                                                                 
-            context: .                                                                                                                                                                                        
-            push: true                                                                                                                                                                                          
-            tags: |                                                                                                                                                                                             
-              ghcr.io/aimagelab-zip/medical-service-robot-software:latest                                                                                                                                       
-              ghcr.io/aimagelab-zip/medical-service-robot-software:${{ github.sha }} 
+on:                                                                                                                                                                                                           
+  push:                                                                                                                                                                                                       
+    branches:                                                                                                                                                                                               
+      - main
+  workflow_dispatch:
+
+jobs:                                                                                                                                                                                                         
+  build-and-push:
+    runs-on: ubuntu-latest                                                                                                                                                                                    
+                                                                                                                                                                                                            
+    permissions:
+      packages: write
+                                                                                                                                                                                                              
+    steps:
+      - name: Checkout                                                                                                                                                                                        
+        uses: actions/checkout@v4                                                                                                                                                                           
+                                                                                                                                                                                                              
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3                                                                                                                                                                          
+        with:                                                                                                                                                                                                 
+          registry: ghcr.io                                                                                                                                                                                   
+          username: ${{ github.actor }}                                                                                                                                                                       
+          password: ${{ secrets.GITHUB_TOKEN }}                                                                                                                                                               
+                                                                                                                                                                                                              
+      - name: Build and push                                                                                                                                                                                  
+        uses: docker/build-push-action@v5                                                                                                                                                                     
+        with:                                                                                                                                                                                                 
+          context: .                                                                                                                                                                                        
+          push: true                                                                                                                                                                                          
+          tags: |                                                                                                                                                                                             
+            ghcr.io/aimagelab-zip/medical-service-robot-software:latest                                                                                                                                       
+            ghcr.io/aimagelab-zip/medical-service-robot-software:${{ github.sha }} 
