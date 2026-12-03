@@ -232,3 +232,5 @@ patient_data.db
 *.webm
 *.mp3
 audio/
+
+data/

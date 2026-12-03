@@ -21,20 +21,7 @@ Quando devo fermarmi?
  Se ho più volti nello stesso frame:
     quale scelgo?
 """
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-DB_FILE = os.path.join(
-    BASE_DIR,
-    "patient_data.db"
-)
-
-EMBEDDINGS_FILE = os.path.join(
-    BASE_DIR,
-    "db_local_embeddings",
-    "db_embeddings.npz"
-)
-
-DB = np.load(EMBEDDINGS_FILE)
+from paths import DB_FILE, EMBEDDINGS_FILE
 
 # qua definisco quanti frames devo processare, leggo massimo 120 frames e ne analizzo solo 1/3, quindi 40
 # ma se trovo un frame con score alto con score di almeno 0.72 mi fermo subito
@@ -187,6 +174,15 @@ def identify_from_image(app, embedding, image):
 
     db_embeddings = embedding['embeddings']
     db_labels = embedding['labels']
+
+    if len(db_embeddings) == 0:
+        print("Embeddings database is empty: no patients to match against.")
+        return {
+            "patient_id": None,
+            "score": 0.0,
+            "name": None,
+            "surname": None
+        }
 
     emb = face.embedding.astype(np.float32)
     emb = emb / np.linalg.norm(emb)

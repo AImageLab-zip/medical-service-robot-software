@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timedelta
 from config import API_URL, API_KEY, PRACTICE_ID, ARCHIVE_ID
 from notifier import notify_event
+from paths import DB_FILE
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -193,7 +194,7 @@ def execute_fetch_and_update(patient_id):
     print(f"Appuntamento con stato aggiornato di oggi per il paziente {patient_id}: {today_appointment} alle {timing}")
     
     # guardo nel db locale per prendere nome e cognome dle paziente da passare al notifier
-    db_path = os.path.join(BASE_DIR, 'patient_data.db')
+    db_path = DB_FILE
     name, surname = None, None
     if os.path.exists(db_path):
         name, surname = get_patient_info_from_db(db_path, patient_id)

@@ -13,7 +13,6 @@ import secrets
 import asyncio
 import numpy as np
 from faster_whisper import WhisperModel
-from local_db_builder import db_creation
 from fastapi import UploadFile, File
 from PIL import Image
 import io
@@ -25,20 +24,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 global patient_id
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from paths import BASE_DIR, DB_FILE, EMBEDDINGS_FILE
+from local_db_builder import db_setup
+import sqlite3
+import threading
 
-DB_FILE = os.path.join(
-    BASE_DIR,
-    "patient_data.db"
-)
-
-EMBEDDINGS_FILE = os.path.join(
-    BASE_DIR,
-    "db_local_embeddings",
-    "db_embeddings.npz"
-)
-
-DB = np.load(EMBEDDINGS_FILE)
 face_app = FaceAnalysis(
     name="buffalo_l",
     providers=["CPUExecutionProvider"]
@@ -55,24 +45,62 @@ face_app.prepare(
 )
 model = WhisperModel("base", device="cpu", compute_type="int8")
 
+EMPTY_DB = {
+    "embeddings": np.empty((0, 512), dtype=np.float32),
+    "labels": np.empty((0,), dtype=str)
+}
 
-if not os.path.exists(DB_FILE):
-    db_creation(DB_FILE)
-else:
-    print("Database già esistente, procedo con il riconoscimento del paziente ...")
-    
+
+def load_embeddings():
+    if not os.path.isfile(EMBEDDINGS_FILE):
+        print(f"Embeddings non trovati in {EMBEDDINGS_FILE}: riconoscimento facciale disattivato finché non vengono generati")
+        return EMPTY_DB
+    return np.load(EMBEDDINGS_FILE)
+
+
+def count_patients():
+    try:
+        with sqlite3.connect(DB_FILE) as connection:
+            return connection.execute("SELECT COUNT(*) FROM patients").fetchone()[0]
+    except sqlite3.Error:
+        return 0
+
+
+# Garantisce che il DB esista con la tabella pazienti: le query non falliscono anche se è ancora vuoto.
+os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
+_connection, _ = db_setup(DB_FILE)
+_connection.close()
+
+DB = load_embeddings()
 patient_id = None
 
 
 def reload_embeddings():
     global DB
-    DB = np.load(EMBEDDINGS_FILE)
+    DB = load_embeddings()
     print("Embeddings reloaded")
 
 def nightly_job():
     nightly_refresh()
     reload_embeddings()
- 
+
+
+def bootstrap_data():
+    """Primo avvio su un server senza dati: scarica pazienti e foto da AlfaDocs e calcola gli embeddings."""
+    print("=== BOOTSTRAP DATI: DB pazienti o embeddings assenti, avvio il refresh ===")
+    if nightly_refresh():
+        reload_embeddings()
+        print(f"=== BOOTSTRAP COMPLETATO: {count_patients()} pazienti, {len(DB['embeddings'])} embeddings ===")
+    else:
+        print("=== BOOTSTRAP FALLITO: riprovo al prossimo refresh notturno o al riavvio ===")
+
+
+if count_patients() == 0 or not os.path.isfile(EMBEDDINGS_FILE):
+    # In background: l'app risponde subito (login, riconoscimento vocale) mentre i dati si preparano.
+    threading.Thread(target=bootstrap_data, daemon=True).start()
+else:
+    print(f"Dati presenti: {count_patients()} pazienti, {len(DB['embeddings'])} embeddings")
+
 scheduler.add_job(
     nightly_job,
     trigger="cron",

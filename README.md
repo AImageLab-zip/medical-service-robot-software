@@ -81,6 +81,8 @@ This approach enables the robot to operate as a stateful conversational agent ca
 
 L'immagine Docker contiene **solo il codice**. Dati dei pazienti e segreti restano sul server e non devono mai finire nel repo o nell'immagine (sono esclusi da `.gitignore` e `.dockerignore`).
 
+I dati non vanno copiati: al primo avvio, se DB pazienti o embeddings mancano, l'app scarica pazienti e foto da AlfaDocs e calcola gli embeddings in background (vedi `docker compose logs -f app`, righe `BOOTSTRAP`). Il refresh notturno delle 02:00 li tiene aggiornati.
+
 ### Build e pubblicazione dell'immagine
 
 ```bash
@@ -103,10 +105,7 @@ Il servizio gira dietro Traefik. Struttura della cartella sul server:
 medical-robot/
 ├── docker-compose.yml      # dal repo
 ├── .env                    # da .env.example, con i valori reali
-└── data/
-    ├── patient_data.db     # deve esistere prima del primo avvio
-    ├── db_imgs/
-    └── db_local_embeddings/
+└── data/                   # creata e popolata in automatico al primo avvio
 ```
 
 Nel `.env` impostare credenziali AlfaDocs, `APP_PASSWORD`, `SESSION_SECRET` e i valori di Traefik:
@@ -118,7 +117,7 @@ docker compose pull && docker compose up -d
 docker compose logs -f app
 ```
 
-Il primo avvio è lento perché scarica i modelli di insightface e whisper (poi restano in cache nei volumi).
+Il primo avvio è lento perché scarica i modelli di insightface e whisper (poi restano in cache nei volumi) e prepara i dati da AlfaDocs. Finché il bootstrap non termina il login funziona ma il riconoscimento facciale non trova corrispondenze.
 
 ### Aggiornamento
 

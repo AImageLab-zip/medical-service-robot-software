@@ -1,7 +1,7 @@
 # Deploy sul server dietro Traefik.
 # Nella stessa cartella servono:
 #   .env   -> segreti e variabili (vedi .env.example)
-#   data/  -> patient_data.db, db_imgs/, db_local_embeddings/
+#   data/  -> creata e popolata da sola al primo avvio (pazienti e foto da AlfaDocs, embeddings)
 services:
   app:
     image: ghcr.io/aimagelab-zip/medical-service-robot-software:latest
@@ -12,11 +12,10 @@ services:
     environment:
       - TZ=Europe/Rome
       - SESSION_HTTPS_ONLY=true
+      - DATA_DIR=/app/data
     volumes:
-      # Dati dei pazienti: restano sul server, il refresh notturno li aggiorna qui
-      - ./data/patient_data.db:/app/patient_data.db
-      - ./data/db_imgs:/app/db_imgs
-      - ./data/db_local_embeddings:/app/db_local_embeddings
+      # Dati dei pazienti: restano sul server, generati al primo avvio e aggiornati dal refresh notturno
+      - ./data:/app/data
       # Cache dei modelli (insightface, whisper): evita di riscaricarli a ogni ricreazione
       - insightface_models:/root/.insightface
       - hf_cache:/root/.cache/huggingface
