@@ -18,3 +18,15 @@ test_video2.mp4
 .vscode
 
 *.ipynb
+.env
+config.local.py
+patient_data.db
+*.db
+db_imgs
+db_imgs_alfadocs
+db_local_embeddings
+n8n_data
+audio
+*.webm
+*.mkv
+test_video

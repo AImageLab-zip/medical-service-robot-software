@@ -1,6 +1,7 @@
 fastapi
 uvicorn
 python-multipart
+itsdangerous
 
 numpy
 pillow
@@ -15,6 +16,7 @@ ctranslate2
 av
 
 requests
+apscheduler
 
 jinja2
 

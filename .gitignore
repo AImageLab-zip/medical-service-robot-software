@@ -223,7 +223,6 @@ db_imgs/
 db_imgs_alfadocs/
 test_video/
 .env
-config.py
 audio/
 n8n_data/
 patient_data.db

@@ -5,7 +5,12 @@ from text_recognition import execute_text_recognition
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Form
+from fastapi.responses import RedirectResponse, JSONResponse
+from starlette.middleware.sessions import SessionMiddleware
+import hmac
+import secrets
+import asyncio
 import numpy as np
 from faster_whisper import WhisperModel
 from local_db_builder import db_creation
@@ -15,6 +20,9 @@ import io
 import os
 from scheduler import scheduler, nightly_refresh
 import time 
+from dotenv import load_dotenv
+
+load_dotenv()
 
 global patient_id
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -75,6 +83,51 @@ print("Nightly refresh scheduled at 02:00 Europe/Rome")
 scheduler.start()
 app = FastAPI()
 
+# ─────────────────────────────────────────
+# AUTENTICAZIONE
+# ─────────────────────────────────────────
+# Credenziali e chiave di sessione da variabili d'ambiente (file .env / docker compose).
+APP_USERNAME = os.getenv("APP_USERNAME", "admin")
+APP_PASSWORD = os.getenv("APP_PASSWORD")
+SESSION_SECRET = os.getenv("SESSION_SECRET")
+SESSION_HTTPS_ONLY = os.getenv("SESSION_HTTPS_ONLY", "false").lower() == "true"
+
+if not APP_PASSWORD:
+    raise RuntimeError("APP_PASSWORD non impostata: definiscila nell'ambiente o nel file .env")
+
+if not SESSION_SECRET:
+    # Senza una chiave fissa le sessioni vengono invalidate a ogni riavvio.
+    SESSION_SECRET = secrets.token_urlsafe(32)
+    print("ATTENZIONE: SESSION_SECRET non impostata, uso una chiave temporanea")
+
+PUBLIC_PATHS = {"/login"}
+PUBLIC_PREFIXES = ("/static/",)
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
+        return await call_next(request)
+
+    if not request.session.get("user"):
+        if request.method == "GET":
+            return RedirectResponse("/login", status_code=303)
+        return JSONResponse({"detail": "Non autenticato"}, status_code=401)
+
+    return await call_next(request)
+
+
+# Aggiunto dopo il middleware di login così viene eseguito prima (request.session disponibile).
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    session_cookie="msr_session",
+    max_age=60 * 60 * 12,
+    same_site="lax",
+    https_only=SESSION_HTTPS_ONLY,
+)
+
 print("API FILE LOADED")
 STATIC_DIR = os.path.join(
     BASE_DIR,
@@ -95,6 +148,49 @@ app.mount(
 templates = Jinja2Templates(
     directory=TEMPLATES_DIR
 )
+
+def _check_credentials(username: str, password: str) -> bool:
+    user_ok = hmac.compare_digest(username.encode(), APP_USERNAME.encode())
+    pass_ok = hmac.compare_digest(password.encode(), APP_PASSWORD.encode())
+    return user_ok and pass_ok
+
+
+@app.get("/login")
+def login_page(request: Request):
+    if request.session.get("user"):
+        return RedirectResponse("/", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"error": None, "username": ""}
+    )
+
+
+@app.post("/login")
+async def login(
+    request: Request,
+    username: str = Form(...),
+    password: str = Form(...)
+):
+    if _check_credentials(username, password):
+        request.session.clear()
+        request.session["user"] = username
+        return RedirectResponse("/", status_code=303)
+
+    await asyncio.sleep(1)  # rallenta i tentativi a forza bruta
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"error": "Credenziali non valide", "username": username},
+        status_code=401
+    )
+
+
+@app.post("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
+
 
 @app.get("/")
 def home(request: Request):

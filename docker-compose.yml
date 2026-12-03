@@ -1,16 +1,41 @@
+# Deploy sul server dietro Traefik.
+# Nella stessa cartella servono:
+#   .env   -> segreti e variabili (vedi .env.example)
+#   data/  -> patient_data.db, db_imgs/, db_local_embeddings/
 services:
-  n8n:
-    image: n8nio/n8n:latest
-    container_name: n8n
-    ports:
-      - "5678:5678"
+  app:
+    image: ghcr.io/aimagelab-zip/medical-service-robot-software:latest
+    container_name: medical-service-robot
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
       - TZ=Europe/Rome
-      - N8N_HOST=localhost
-      - N8N_PORT=5678
-      - N8N_PROTOCOL=http
-      - N8N_DIAGNOSTICS_ENABLED=false
-      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - SESSION_HTTPS_ONLY=true
     volumes:
-      - ./n8n_data:/home/node/.n8n
-    restart: unless-stopped
+      # Dati dei pazienti: restano sul server, il refresh notturno li aggiorna qui
+      - ./data/patient_data.db:/app/patient_data.db
+      - ./data/db_imgs:/app/db_imgs
+      - ./data/db_local_embeddings:/app/db_local_embeddings
+      # Cache dei modelli (insightface, whisper): evita di riscaricarli a ogni ricreazione
+      - insightface_models:/root/.insightface
+      - hf_cache:/root/.cache/huggingface
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+      - traefik.http.routers.medrobot.rule=Host(`${APP_DOMAIN}`)
+      - traefik.http.routers.medrobot.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.medrobot.tls=true
+      - traefik.http.routers.medrobot.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.services.medrobot.loadbalancer.server.port=8000
+
+volumes:
+  insightface_models:
+  hf_cache:
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}

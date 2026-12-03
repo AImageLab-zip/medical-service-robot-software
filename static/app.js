@@ -55,7 +55,7 @@ identifyBtn.addEventListener("click", async () => {
         const formData = new FormData();
         formData.append("file", blob, "frame.jpg");
 
-        const response = await fetch("/identify", { method: "POST", body: formData });
+        const response = await apiFetch("/identify", { method: "POST", body: formData });
         const result   = await response.json();
         console.log(result);
 
@@ -95,7 +95,7 @@ checkinBtn.addEventListener("click", async () => {
     showLoading("Registrazione del check-in...");
 
     try {
-        const response = await fetch("/checkin", { method: "POST" });
+        const response = await apiFetch("/checkin", { method: "POST" });
         const result   = await response.json();
         console.log(result);
 
@@ -199,7 +199,7 @@ async function sendAudioToBackend(audioBlob) {
         const formData = new FormData();
         formData.append("file", audioBlob, "audio.webm");
 
-        const response = await fetch("/voice-identify", { method: "POST", body: formData });
+        const response = await apiFetch("/voice-identify", { method: "POST", body: formData });
         const result   = await response.json();
         console.log(result);
 
@@ -243,6 +243,16 @@ async function sendAudioToBackend(audioBlob) {
 // ─────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────
+// Se la sessione è scaduta il backend risponde 401: torna alla pagina di login.
+async function apiFetch(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 401) {
+        window.location.href = "/login";
+        throw new Error("Sessione scaduta");
+    }
+    return response;
+}
+
 function showLoading(msg) {
     loading.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${msg}`;
     loading.className = "loading-visible";

@@ -105,6 +105,34 @@
             animation: pulse 2s infinite;
         }
 
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions form { margin: 0; }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .logout-btn:hover {
+            color: var(--text-main);
+            border-color: var(--secondary);
+        }
+
         @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.5; }
             50% { transform: scale(1.1); opacity: 1; }
@@ -335,7 +363,14 @@
                 <i class="fa-solid fa-hospital-user"></i>
                 Sistema di Accettazione Pazienti
             </h1>
-            <span class="badge">Robot Medicale Attivo</span>
+            <div class="header-actions">
+                <span class="badge">Robot Medicale Attivo</span>
+                <form method="post" action="/logout">
+                    <button type="submit" class="logout-btn" title="Esci">
+                        <i class="fa-solid fa-right-from-bracket"></i> Esci
+                    </button>
+                </form>
+            </div>
         </header>
 
         <div class="main-content">

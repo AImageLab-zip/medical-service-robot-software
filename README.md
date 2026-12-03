@@ -74,3 +74,56 @@ User Input
 → LLM Re-Reasoning
 
 This approach enables the robot to operate as a stateful conversational agent capable of reasoning over its own actions, maintaining context across multiple interactions, and dynamically adapting its behavior based on both user input and runtime events.
+
+---
+
+## Deploy
+
+L'immagine Docker contiene **solo il codice**. Dati dei pazienti e segreti restano sul server e non devono mai finire nel repo o nell'immagine (sono esclusi da `.gitignore` e `.dockerignore`).
+
+### Build e pubblicazione dell'immagine
+
+```bash
+docker login ghcr.io -u <utente-github>   # token GitHub con permesso write:packages (solo la prima volta)
+
+TAG=$(git rev-parse --short HEAD)
+docker build -t ghcr.io/aimagelab-zip/medical-service-robot-software:latest \
+             -t ghcr.io/aimagelab-zip/medical-service-robot-software:$TAG .
+docker push ghcr.io/aimagelab-zip/medical-service-robot-software:latest
+docker push ghcr.io/aimagelab-zip/medical-service-robot-software:$TAG
+```
+
+Il tag con l'hash del commit permette di tornare a una versione precedente indicandolo nel compose al posto di `latest`.
+
+### Setup del server (una volta sola)
+
+Il servizio gira dietro Traefik. Struttura della cartella sul server:
+
+```
+medical-robot/
+├── docker-compose.yml      # dal repo
+├── .env                    # da .env.example, con i valori reali
+└── data/
+    ├── patient_data.db     # deve esistere prima del primo avvio
+    ├── db_imgs/
+    └── db_local_embeddings/
+```
+
+Nel `.env` impostare credenziali AlfaDocs, `APP_PASSWORD`, `SESSION_SECRET` e i valori di Traefik:
+`APP_DOMAIN`, `TRAEFIK_NETWORK` (vedi `docker network ls`), `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER`.
+
+```bash
+docker login ghcr.io -u <utente-github>   # token con permesso read:packages
+docker compose pull && docker compose up -d
+docker compose logs -f app
+```
+
+Il primo avvio è lento perché scarica i modelli di insightface e whisper (poi restano in cache nei volumi).
+
+### Aggiornamento
+
+Build e push della nuova immagine, poi sul server:
+
+```bash
+docker compose pull && docker compose up -d
+```

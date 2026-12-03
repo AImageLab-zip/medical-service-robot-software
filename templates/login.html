@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accesso - Medical Service Robot</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --primary: #639fab;
+            --primary-hover: #528894;
+            --primary-light: #eef6f8;
+            --danger: #c2410c;
+            --danger-light: #fff4ed;
+            --border-color: #e2e8f0;
+            --shadow-subtle: 0 10px 30px rgba(148, 163, 184, 0.08);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow-subtle);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            padding: 40px 36px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-header i {
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 26px;
+        }
+
+        .login-header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 20px 0 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .login-header p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .field { margin-bottom: 18px; }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap { position: relative; }
+
+        .input-wrap i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 15px;
+            color: var(--text-main);
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-wrap input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .error {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--danger-light);
+            color: var(--danger);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            margin-top: 8px;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover { background: var(--primary-hover); }
+    </style>
+</head>
+<body>
+    <main class="login-card">
+        <div class="login-header">
+            <i class="fa-solid fa-hospital-user"></i>
+            <h1>Sistema di Accettazione Pazienti</h1>
+            <p>Accedi per continuare</p>
+        </div>
+
+        {% if error %}
+        <div class="error" role="alert">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post" action="/login">
+            <div class="field">
+                <label for="username">Nome utente</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-user"></i>
+                    <input id="username" name="username" type="text" value="{{ username }}"
+                           autocomplete="username" required autofocus>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input id="password" name="password" type="password"
+                           autocomplete="current-password" required>
+                </div>
+            </div>
+
+            <button type="submit">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                Accedi
+            </button>
+        </form>
+    </main>
+</body>
+</html>
